@@ -1,112 +1,112 @@
-# Conversor de Arquivos
 
-Aplicação desktop desenvolvida em Python para converter arquivos entre diferentes formatos de dados de maneira simples e rápida.
+# File Converter
 
+A desktop application developed in Python to convert files between different data formats quickly and easily.
 
-## Funcionalidades
+## Features
 
-* Conversão entre Excel, CSV, JSON e TSV
-* Seleção do arquivo por uma interface gráfica
-* Escolha do formato de saída
-* Definição do local onde o arquivo convertido será salvo
-* Interface escura, limpa e fácil de utilizar
-* Mensagens de confirmação e tratamento de erros
+- Conversion between Excel, CSV, JSON, and TSV
+- File selection through a graphical user interface
+- Output format selection
+- Option to choose where the converted file will be saved
+- Clean, dark-themed, and user-friendly interface
+- Confirmation messages and error handling
 
-## Formatos suportados
+## Supported Formats
 
-| Formato | Extensão |
-| ------- | -------- |
-| Excel   | `.xlsx`  |
-| CSV     | `.csv`   |
-| JSON    | `.json`  |
-| TSV     | `.tsv`   |
+| Format | Extension |
+|--------|-----------|
+| Excel | `.xlsx` |
+| CSV | `.csv` |
+| JSON | `.json` |
+| TSV | `.tsv` |
 
-## Tecnologias utilizadas
+## Technologies Used
 
-* Python
-* pandas
-* openpyxl
-* tkinter
+- Python
+- pandas
+- openpyxl
+- tkinter
 
-> O `tkinter` normalmente já acompanha a instalação do Python no Windows.
+> `tkinter` is usually included with Python installations on Windows.
 
-## Requisitos
+## Requirements
 
-Antes de começar, instale:
+Before getting started, install:
 
-* Python 3.10 ou superior
-* Visual Studio Code
-* Extensão Python para o VS Code
+- Python 3.10 or higher
+- Visual Studio Code
+- Python extension for VS Code
 
-## Como executar no Windows
+## How to Run on Windows
 
-Clone o repositório:
+Clone the repository:
 
 ```bash
 git clone https://github.com/SEU-USUARIO/conversor-de-arquivo.git
 ```
 
-Entre na pasta:
+Navigate to the project directory:
 
 ```bash
 cd conversor-de-arquivo
 ```
 
-Crie o ambiente virtual:
+Create a virtual environment:
 
 ```bash
 python -m venv .venv
 ```
 
-Ative o ambiente no PowerShell:
+Activate the environment in PowerShell:
 
 ```powershell
 .venv\Scripts\Activate.ps1
 ```
 
-Instale as dependências:
+Install the dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-Execute a aplicação:
+Run the application:
 
 ```bash
 python app.py
 ```
 
-## Como executar no Linux ou macOS
+## How to Run on Linux or macOS
 
-Crie e ative o ambiente virtual:
+Create and activate a virtual environment:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-Instale as dependências:
+Install the dependencies:
 
 ```bash
 python3 -m pip install -r requirements.txt
 ```
 
-Execute a aplicação:
+Run the application:
 
 ```bash
 python3 app.py
 ```
 
-## Como usar
+## How to Use
 
-1. Clique em **Selecionar arquivo**.
-2. Escolha o arquivo que deseja converter.
-3. Selecione o formato de saída.
-4. Clique em **Converter arquivo**.
-5. Escolha a pasta e o nome do novo arquivo.
-6. Aguarde a mensagem de confirmação.
+1. Click **Select File**.
+2. Choose the file you want to convert.
+3. Select the output format.
+4. Click **Convert File**.
+5. Choose the destination folder and filename.
+6. Wait for the confirmation message.
 
-## Estrutura do projeto
+## Project Structure
 
 ```text
 conversor-de-arquivo/
@@ -116,22 +116,21 @@ conversor-de-arquivo/
 └── .gitignore
 ```
 
-## Dependências
+## Dependencies
 
-As principais dependências estão disponíveis no arquivo `requirements.txt`:
+The main dependencies are listed in `requirements.txt`:
 
 ```text
 pandas
 openpyxl
 ```
 
-## Objetivo do projeto
+## Project Purpose
 
-Este projeto foi criado para praticar desenvolvimento em Python, manipulação de dados com pandas, conversão de arquivos e criação de interfaces gráficas com tkinter.
+This project was created to practice Python development, data manipulation using pandas, file format conversion, and graphical user interface development with tkinter.
 
-## Autor
+## Author
 
-Desenvolvido por **Emanuel Vítor Fernandes Nascimento**.
+Developed by **Emanuel Vítor Fernandes Nascimento**.
 
 [GitHub](https://github.com/emanuelvitorfn7-gif)
-
