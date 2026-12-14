@@ -8,7 +8,7 @@ from app import carregar_arquivo, salvar_arquivo
 
 class ConversaoTest(unittest.TestCase):
     def test_ids_e_numeros_via_json(self):
-        formatos = [("csv", ","), ("csv", ";"), ("csv", ":"), ("tsv", "\t")]
+        formatos = [("csv", ","), ("csv", ";"), ("csv", ":"), ("csv", "~"), ("tsv", "\t")]
         for extensao, separador in formatos:
             with self.subTest(separador=separador), tempfile.TemporaryDirectory() as pasta:
                 origem = Path(pasta) / f"entrada.{extensao}"
