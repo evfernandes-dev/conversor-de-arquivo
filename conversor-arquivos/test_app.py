@@ -149,6 +149,22 @@ class ConversaoTest(unittest.TestCase):
             dados = carregar_arquivo(origem)
             self.assertEqual(dados.values.tolist(), [["001", "1,25"], ["002", "2,50"]])
 
+    def test_cabecalho_com_virgula_e_segunda_coluna_entre_aspas(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Path(pasta) / "entrada.csv"
+            origem.write_text('valor,bruto;"id"\n1,25;001\n', encoding="utf-8")
+            dados = carregar_arquivo(origem)
+            self.assertEqual(dados.to_dict("list"), {"valor,bruto": ["1,25"], "id": ["001"]})
+
+    def test_aspas_literais_nos_rotulos(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            for formato, sep in [("csv", ";"), ("tsv", "\t")]:
+                origem = Path(pasta) / f"entrada.{formato}"
+                tabela = '\u00a0\narea 8";area 9"\n001;002\n'
+                origem.write_text(tabela.replace(";", sep), encoding="utf-8")
+                dados = carregar_arquivo(origem)
+                self.assertEqual(dados.to_dict("list"), {'area 8"': ["001"], 'area 9"': ["002"]})
+
     def test_primeiro_registro_vazio(self):
         with tempfile.TemporaryDirectory() as pasta:
             origem = Path(pasta) / "ids.csv"

@@ -52,18 +52,30 @@ FONT_BODY = ("Segoe UI", 10)
 FONT_SMALL = ("Segoe UI", 9)
 
 
+# Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
+SINAIS_CSV = "".join(s for s in string.punctuation if s not in '"_./-')
+
+
 def registros_csv(arquivo):
-    """Para detectar o separador, ignore quebras e sinais dentro de aspas."""
+    """Preserva as aspas de campo na amostra e ignora as aspas literais."""
     partes = []
-    aspas = 0
+    dentro = False
     for linha in arquivo:
-        partes.append(linha)
-        aspas += linha.count('"')
-        if aspas % 2 == 0:
-            yield re.sub(r'"[^"]*"', "x", "".join(partes))
+        pos = 0
+        for aspas in re.finditer(r'"+', linha):
+            i = aspas.start()
+            if not dentro:
+                if i and linha[i - 1] not in SINAIS_CSV + "\t":
+                    continue
+                partes.append(linha[pos:i] + '"x"')
+            # Pares representam aspas escapadas ou um campo vazio.
+            if len(aspas[0]) % 2:
+                dentro = not dentro
+            pos = aspas.end()
+        if not dentro:
+            partes.append(linha[pos:])
+            yield "".join(partes)
             partes.clear()
-    if partes:
-        yield "".join(partes)
 
 
 def separador_csv(caminho: str) -> str:
@@ -78,8 +90,6 @@ def separador_csv(caminho: str) -> str:
     # Com cabeçalho tabulado sem nomes, a vírgula pode ser decimal.
     if tabulado and (not cabecalho or "\t" in cabecalho):
         return "\t"
-    # Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
-    sinais = "".join(s for s in string.punctuation if s not in '"_./-')
     # Os dois-pontos de um horário ou data com hora fazem parte do valor.
     if sem_rotulo and not tabulado and ":" in cabecalho:
         try:
@@ -87,7 +97,7 @@ def separador_csv(caminho: str) -> str:
             return ","
         except ValueError:
             pass
-    for amostra, opcoes in [(cabecalho, ",;\t|:"), (cabecalho + exemplo, sinais)]:
+    for amostra, opcoes in [(cabecalho, ",;\t|:"), (cabecalho + exemplo, SINAIS_CSV)]:
         try:
             return csv.Sniffer().sniff(amostra, delimiters=opcoes).delimiter
         except csv.Error:
