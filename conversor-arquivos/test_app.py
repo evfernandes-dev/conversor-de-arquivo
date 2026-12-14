@@ -40,6 +40,14 @@ class ConversaoTest(unittest.TestCase):
             origem.write_text("id\n00123\n", encoding="utf-8")
             self.assertEqual(carregar_arquivo(origem).iloc[0, 0], "00123")
 
+    def test_espaco_inseparavel_como_cabecalho(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            for formato in ("csv", "tsv"):
+                origem = Path(pasta) / f"entrada.{formato}"
+                origem.write_text("\u00a0\n001\n002\n", encoding="utf-8")
+                dados = carregar_arquivo(origem)
+                self.assertEqual(dados.to_dict("list"), {"\u00a0": ["001", "002"]})
+
     def test_ponto_decimal_nao_separa_colunas(self):
         with tempfile.TemporaryDirectory() as pasta:
             origem = Path(pasta) / "preco.csv"
