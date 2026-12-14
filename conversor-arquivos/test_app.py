@@ -89,3 +89,10 @@ class ConversaoTest(unittest.TestCase):
                 origem.write_text("\n\t\n001\tAna\n002\tBia\n", encoding="utf-8")
                 dados = carregar_arquivo(origem)
                 self.assertEqual(dados.values.tolist(), [["001", "Ana"], ["002", "Bia"]])
+
+    def test_primeiro_registro_vazio(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Path(pasta) / "ids.csv"
+            origem.write_text("id\n\n001\n", encoding="utf-8")
+            dados = carregar_arquivo(origem)
+            self.assertEqual(dados["id"].fillna("").tolist(), ["", "001"])
