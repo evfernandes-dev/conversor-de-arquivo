@@ -40,6 +40,13 @@ class ConversaoTest(unittest.TestCase):
             origem.write_text("id\n00123\n", encoding="utf-8")
             self.assertEqual(carregar_arquivo(origem).iloc[0, 0], "00123")
 
+    def test_ponto_decimal_nao_separa_colunas(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Path(pasta) / "preco.csv"
+            origem.write_text("unit.price\n1.75\n", encoding="utf-8")
+            dados = carregar_arquivo(origem)
+            self.assertEqual(dados.to_dict("list"), {"unit.price": [1.75]})
+
     def test_texto_com_byte_nulo(self):
         with tempfile.TemporaryDirectory() as pasta:
             origem = Path(pasta) / "texto.csv"

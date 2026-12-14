@@ -55,7 +55,8 @@ def separador_csv(caminho: str) -> str:
         linhas = (linha for linha in arquivo if linha.strip())
         cabecalho = next(linhas, "")
         exemplo = next(linhas, "")
-    sinais = string.punctuation.replace('"', "").replace("_", "")
+    # Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
+    sinais = "".join(s for s in string.punctuation if s not in '"_./-')
     for amostra, opcoes in [(cabecalho, ",;\t|:"), (cabecalho + exemplo, sinais)]:
         try:
             return csv.Sniffer().sniff(amostra, delimiters=opcoes).delimiter
