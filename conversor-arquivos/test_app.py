@@ -98,12 +98,16 @@ class ConversaoTest(unittest.TestCase):
                 dados = carregar_arquivo(origem)
                 self.assertEqual(dados.values.tolist(), [["001", "Ana"], ["002", "Bia"]])
 
-    def test_tabulacao_antes_do_cabecalho_csv(self):
+    def test_espacos_antes_do_cabecalho(self):
         with tempfile.TemporaryDirectory() as pasta:
-            origem = Path(pasta) / "entrada.csv"
-            origem.write_text("\t\nid,nome\n001,Ana\n", encoding="utf-8")
-            dados = carregar_arquivo(origem)
-            self.assertEqual(dados.to_dict("list"), {"id": ["001"], "nome": ["Ana"]})
+            casos = [("csv", "\t"), ("csv", "\u00a0"), ("csv", "\t\u00a0"), ("tsv", "\u00a0")]
+            for formato, prefixo in casos:
+                origem = Path(pasta) / f"entrada.{formato}"
+                separador = "\t" if formato == "tsv" else ","
+                tabela = "id,nome\n001,Ana\n".replace(",", separador)
+                origem.write_text(prefixo + "\n" + tabela, encoding="utf-8")
+                dados = carregar_arquivo(origem)
+                self.assertEqual(dados.to_dict("list"), {"id": ["001"], "nome": ["Ana"]})
 
     def test_primeiro_registro_vazio(self):
         with tempfile.TemporaryDirectory() as pasta:
