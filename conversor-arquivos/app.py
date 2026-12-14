@@ -87,6 +87,8 @@ def separador_csv(caminho: str) -> str:
         if sem_rotulo:
             cabecalho = next((linha for linha in linhas if linha.strip()), "")
         exemplo = next(linhas, "")
+    # A vírgula em um rótulo como nome "a,b" pertence ao texto.
+    cabecalho = re.sub(r'(?<= )"[^"]*"(?!\w)', "x", cabecalho)
     # Com cabeçalho tabulado sem nomes, a vírgula pode ser decimal.
     if tabulado and (not cabecalho or "\t" in cabecalho):
         return "\t"

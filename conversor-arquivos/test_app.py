@@ -156,6 +156,14 @@ class ConversaoTest(unittest.TestCase):
             dados = carregar_arquivo(origem)
             self.assertEqual(dados.to_dict("list"), {"valor,bruto": ["1,25"], "id": ["001"]})
 
+    def test_virgula_em_frase_do_rotulo(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Path(pasta) / "entrada.csv"
+            origem.write_text('nome "a,b";id\nAna;001\nBia;002\n', encoding="utf-8")
+            dados = carregar_arquivo(origem)
+            esperado = {'nome "a,b"': ["Ana", "Bia"], "id": ["001", "002"]}
+            self.assertEqual(dados.to_dict("list"), esperado)
+
     def test_aspas_literais_nos_rotulos(self):
         with tempfile.TemporaryDirectory() as pasta:
             for formato, sep in [("csv", ";"), ("tsv", "\t")]:
