@@ -1,4 +1,5 @@
 from pathlib import Path
+import csv
 import os
 import threading
 import tkinter as tk
@@ -45,6 +46,32 @@ FONT_BODY = ("Segoe UI", 10)
 FONT_SMALL = ("Segoe UI", 9)
 
 
+def separador_csv(caminho: str) -> str:
+    with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
+        cabecalho = next((linha for linha in arquivo if linha.strip()), "")
+    try:
+        return csv.Sniffer().sniff(cabecalho, delimiters=",;\t|:").delimiter
+    except csv.Error:
+        return ","  # Arquivo de uma coluna.
+
+
+def ler_tabela(caminho: str, separador: str) -> pd.DataFrame:
+    # Detecta IDs antes que a inferência numérica descarte os zeros iniciais.
+    tipos = {}
+    with pd.read_csv(
+        caminho, sep=separador, encoding="utf-8-sig", dtype=str, chunksize=10000
+    ) as blocos:
+        for bloco in blocos:
+            for coluna in bloco:
+                if coluna not in tipos and bloco[coluna].str.fullmatch(r"0[0-9]+").any():
+                    tipos[coluna] = str
+
+    return pd.read_csv(
+        caminho, sep=separador, encoding="utf-8-sig", dtype=tipos,
+        keep_default_na=False, na_values=[""],
+    )
+
+
 def carregar_arquivo(caminho: str) -> pd.DataFrame:
     """Carrega um arquivo suportado e devolve seus dados."""
     extensao = Path(caminho).suffix.lower()
@@ -52,11 +79,11 @@ def carregar_arquivo(caminho: str) -> pd.DataFrame:
     if extensao == ".xlsx":
         return pd.read_excel(caminho, engine="openpyxl")
     if extensao == ".csv":
-        return pd.read_csv(caminho, sep=None, engine="python", encoding="utf-8-sig")
+        return ler_tabela(caminho, separador_csv(caminho))
     if extensao == ".json":
         return pd.read_json(caminho)
     if extensao == ".tsv":
-        return pd.read_csv(caminho, sep="\t", encoding="utf-8-sig")
+        return ler_tabela(caminho, "\t")
 
     raise ValueError("Formato não suportado. Use XLSX, CSV, JSON ou TSV.")
 
