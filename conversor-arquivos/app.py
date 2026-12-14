@@ -55,9 +55,10 @@ def separador_csv(caminho: str) -> str:
     with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
         linhas = (linha for linha in arquivo if linha.strip(" \r\n"))
         cabecalho = next(linhas, "")
-        if "\t" in cabecalho and not cabecalho.strip(" \t\r\n"):
-            cabecalho = next((linha for linha in linhas if linha.strip(" \t\r\n")), "")
-            if not cabecalho or "\t" in cabecalho:
+        if not cabecalho.strip():
+            primeira = cabecalho
+            cabecalho = next((linha for linha in linhas if linha.strip()), "")
+            if "\t" in primeira and (not cabecalho or "\t" in cabecalho):
                 return "\t"
         exemplo = next(linhas, "")
     # Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
@@ -71,10 +72,18 @@ def separador_csv(caminho: str) -> str:
 
 
 def ler_tabela(caminho: str, separador: str) -> pd.DataFrame:
-    # Ignore só as linhas antes do cabeçalho. Uma célula vazia pode ser um registro.
+    # Um cabeçalho só de espaços vale se tiver a mesma largura que os dados.
     with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
-        ignorar = " \r\n" if separador == "\t" else " \t\r\n"
-        inicio = next((i for i, linha in enumerate(arquivo) if linha.strip(ignorar)), 0)
+        linhas = csv.reader(arquivo, delimiter=separador)
+        registros = ((i, linha) for i, linha in enumerate(linhas) if linha)
+        inicio, primeira = next(registros, (0, []))
+        if not any(campo.strip() for campo in primeira):
+            for i, linha in registros:
+                if not any(campo.strip() for campo in linha):
+                    continue
+                if len(linha) != len(primeira):
+                    inicio = i
+                break
     opcoes = dict(
         sep=separador, encoding="utf-8-sig", engine="python",
         skiprows=inicio, skip_blank_lines=False, index_col=False,
