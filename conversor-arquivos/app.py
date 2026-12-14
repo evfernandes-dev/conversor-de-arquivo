@@ -52,7 +52,7 @@ FONT_SMALL = ("Segoe UI", 9)
 
 def separador_csv(caminho: str) -> str:
     with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
-        linhas = (linha for linha in arquivo if linha.strip())
+        linhas = (linha for linha in arquivo if linha.strip(" \r\n"))
         cabecalho = next(linhas, "")
         exemplo = next(linhas, "")
     # Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
@@ -68,7 +68,7 @@ def separador_csv(caminho: str) -> str:
 def ler_tabela(caminho: str, separador: str) -> pd.DataFrame:
     # Ignore só as linhas antes do cabeçalho. Uma célula vazia pode ser um registro.
     with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
-        inicio = next((i for i, linha in enumerate(arquivo) if linha.strip()), 0)
+        inicio = next((i for i, linha in enumerate(arquivo) if linha.strip(" \r\n")), 0)
     opcoes = dict(
         sep=separador, encoding="utf-8-sig", engine="python",
         skiprows=inicio, skip_blank_lines=False, keep_default_na=False, na_values=[""],

@@ -81,3 +81,11 @@ class ConversaoTest(unittest.TestCase):
                 self.assertEqual(dados["id"].fillna("").tolist(), ["001", "", "002"])
                 salvar_arquivo(dados, origem)
                 self.assertTrue(carregar_arquivo(origem).equals(dados))
+
+    def test_cabecalho_sem_nomes_preserva_primeiro_registro(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            for formato in ("csv", "tsv"):
+                origem = Path(pasta) / f"entrada.{formato}"
+                origem.write_text("\n\t\n001\tAna\n002\tBia\n", encoding="utf-8")
+                dados = carregar_arquivo(origem)
+                self.assertEqual(dados.values.tolist(), [["001", "Ana"], ["002", "Bia"]])
