@@ -78,18 +78,19 @@ def separador_csv(caminho: str) -> str:
 
 
 def ler_tabela(caminho: str, separador: str) -> pd.DataFrame:
-    # Um cabeçalho só de espaços vale se tiver a mesma largura que os dados.
+    # Um separador já define colunas, mesmo sem nomes ou com dados incompletos.
     with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
-        linhas = csv.reader(arquivo, delimiter=separador)
-        registros = ((i, linha) for i, linha in enumerate(linhas) if linha)
-        inicio, primeira = next(registros, (0, []))
-        if not any(campo.strip() for campo in primeira):
-            for i, linha in registros:
-                if not any(campo.strip() for campo in linha):
-                    continue
-                if len(linha) != len(primeira):
+        ignorar = " \r\n" if separador == "\t" else " \t\r\n"
+        linhas = ((i, linha) for i, linha in enumerate(arquivo) if linha.strip(ignorar))
+        inicio, primeira = next(linhas, (0, ""))
+        if not primeira.strip() and separador not in primeira:
+            # Um espaço Unicode pode ser o rótulo de uma coluna única.
+            for i, linha in linhas:
+                if len(next(csv.reader([linha], delimiter=separador))) > 1:
                     inicio = i
-                break
+                    break
+                if linha.strip():
+                    break
     opcoes = dict(
         sep=separador, encoding="utf-8-sig", engine="python",
         skiprows=inicio, skip_blank_lines=False, index_col=False,

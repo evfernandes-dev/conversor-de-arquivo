@@ -94,11 +94,20 @@ class ConversaoTest(unittest.TestCase):
 
     def test_cabecalho_sem_nomes_preserva_primeiro_registro(self):
         with tempfile.TemporaryDirectory() as pasta:
+            for formato, sep in [("csv", ","), ("csv", "\t"), ("tsv", "\t")]:
+                origem = Path(pasta) / f"entrada.{formato}"
+                tabela = "  \n,\n,\n001\n002,Bia\n".replace(",", sep)
+                origem.write_text(tabela, encoding="utf-8")
+                dados = carregar_arquivo(origem)
+                esperado = [["", ""], ["001", ""], ["002", "Bia"]]
+                self.assertEqual(dados.fillna("").values.tolist(), esperado)
+
+    def test_espacos_antes_de_uma_coluna(self):
+        with tempfile.TemporaryDirectory() as pasta:
             for formato in ("csv", "tsv"):
                 origem = Path(pasta) / f"entrada.{formato}"
-                origem.write_text("\n\t\n001\tAna\n002\tBia\n", encoding="utf-8")
-                dados = carregar_arquivo(origem)
-                self.assertEqual(dados.values.tolist(), [["001", "Ana"], ["002", "Bia"]])
+                origem.write_text("  \nid\n001\n", encoding="utf-8")
+                self.assertEqual(carregar_arquivo(origem).to_dict("list"), {"id": ["001"]})
 
     def test_espacos_antes_do_cabecalho(self):
         with tempfile.TemporaryDirectory() as pasta:
