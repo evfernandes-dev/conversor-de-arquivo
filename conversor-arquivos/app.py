@@ -106,6 +106,10 @@ def salvar_arquivo(dados: pd.DataFrame, caminho: str) -> None:
     extensao = Path(caminho).suffix.lower()
 
     if extensao == ".xlsx":
+        # O openpyxl corta textos longos sem avisar. Valide antes de abrir o destino.
+        for nome, valores in dados.items():
+            if len(str(nome)) > 32767 or any(len(str(v)) > 32767 for v in valores):
+                raise ValueError("O Excel aceita até 32.767 caracteres por célula. Use CSV ou TSV.")
         dados.to_excel(caminho, index=False, engine="openpyxl")
     elif extensao == ".csv":
         dados.to_csv(caminho, index=False, encoding="utf-8-sig")
@@ -684,9 +688,9 @@ class ConversorApp:
                 salvar_arquivo(dados, destino)
                 self.janela.after(0, lambda: self._fim_conversao(True, destino))
             except (ValueError, OSError, UnicodeError, pd.errors.ParserError) as erro:
-                self.janela.after(0, lambda: self._fim_conversao(False, str(erro)))
+                self.janela.after(0, self._fim_conversao, False, str(erro))
             except Exception as erro:  # noqa: BLE001
-                self.janela.after(0, lambda: self._fim_conversao(False, f"Erro inesperado.\n\n{erro}"))
+                self.janela.after(0, self._fim_conversao, False, f"Erro inesperado.\n\n{erro}")
 
         threading.Thread(target=trabalho, daemon=True).start()
 
