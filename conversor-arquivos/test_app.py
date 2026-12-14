@@ -33,3 +33,9 @@ class ConversaoTest(unittest.TestCase):
                 resultado = saida.read_text(encoding="utf-8-sig")
                 esperado = tabela.replace(",", "\t") if extensao == "tsv" else tabela
                 self.assertEqual(resultado, esperado)
+
+    def test_csv_de_uma_coluna(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Path(pasta) / "entrada.csv"
+            origem.write_text("id\n00123\n", encoding="utf-8")
+            self.assertEqual(carregar_arquivo(origem).iloc[0, 0], "00123")
