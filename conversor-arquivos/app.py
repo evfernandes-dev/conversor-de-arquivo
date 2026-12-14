@@ -52,13 +52,23 @@ FONT_BODY = ("Segoe UI", 10)
 FONT_SMALL = ("Segoe UI", 9)
 
 
-def tem_colunas(linha: str, separador: str) -> bool:
-    return len(next(csv.reader([linha], delimiter=separador))) > 1
+def registros_csv(arquivo):
+    """Para detectar o separador, ignore quebras e sinais dentro de aspas."""
+    partes = []
+    aspas = 0
+    for linha in arquivo:
+        partes.append(linha)
+        aspas += linha.count('"')
+        if aspas % 2 == 0:
+            yield re.sub(r'"[^"]*"', "x", "".join(partes))
+            partes.clear()
+    if partes:
+        yield "".join(partes)
 
 
 def separador_csv(caminho: str) -> str:
     with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
-        linhas = (linha for linha in arquivo if linha.strip(" \r\n"))
+        linhas = (linha for linha in registros_csv(arquivo) if linha.strip(" \r\n"))
         cabecalho = next(linhas, "")
         sem_rotulo = not cabecalho.strip()
         tabulado = sem_rotulo and "\t" in cabecalho
@@ -73,13 +83,11 @@ def separador_csv(caminho: str) -> str:
         return ","
     for amostra, opcoes in [(cabecalho, ",;\t|:"), (cabecalho + exemplo, sinais)]:
         try:
-            separador = csv.Sniffer().sniff(amostra, delimiters=opcoes).delimiter
-            if tem_colunas(cabecalho, separador):
-                return separador
+            return csv.Sniffer().sniff(amostra, delimiters=opcoes).delimiter
         except csv.Error:
             continue
     # Um cabeçalho sem nomes pode ter o primeiro registro incompleto.
-    if tabulado and (not cabecalho or tem_colunas(exemplo, "\t")):
+    if tabulado and (not cabecalho or "\t" in exemplo):
         return "\t"
     return ","  # Arquivo de uma coluna.
 
@@ -88,12 +96,13 @@ def ler_tabela(caminho: str, separador: str) -> pd.DataFrame:
     # Um separador já define colunas, mesmo sem nomes ou com dados incompletos.
     with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
         ignorar = " \r\n" if separador == "\t" else " \t\r\n"
-        linhas = ((i, linha) for i, linha in enumerate(arquivo) if linha.strip(ignorar))
+        registros = enumerate(registros_csv(arquivo))
+        linhas = ((i, linha) for i, linha in registros if linha.strip(ignorar))
         inicio, primeira = next(linhas, (0, ""))
         if not primeira.strip() and separador not in primeira:
             # Um espaço Unicode pode ser o rótulo de uma coluna única.
             for i, linha in linhas:
-                if tem_colunas(linha, separador):
+                if separador in linha:
                     inicio = i
                     break
                 if linha.strip():

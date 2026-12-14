@@ -134,6 +134,13 @@ class ConversaoTest(unittest.TestCase):
             dados = carregar_arquivo(origem)
             self.assertEqual(dados.to_dict("list"), {"2024": ["001"], "2025": ["002"]})
 
+    def test_cabecalho_em_varias_linhas(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Path(pasta) / "entrada.csv"
+            origem.write_text('"id\nproduto";preco\n001;1,50\n', encoding="utf-8")
+            dados = carregar_arquivo(origem)
+            self.assertEqual(dados.to_dict("list"), {"id\nproduto": ["001"], "preco": ["1,50"]})
+
     def test_primeiro_registro_vazio(self):
         with tempfile.TemporaryDirectory() as pasta:
             origem = Path(pasta) / "ids.csv"
