@@ -51,17 +51,19 @@ FONT_BODY = ("Segoe UI", 10)
 FONT_SMALL = ("Segoe UI", 9)
 
 
+def tem_colunas(linha: str, separador: str) -> bool:
+    return len(next(csv.reader([linha], delimiter=separador))) > 1
+
+
 def separador_csv(caminho: str) -> str:
     with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
         linhas = (linha for linha in arquivo if linha.strip(" \r\n"))
         cabecalho = next(linhas, "")
         sem_rotulo = not cabecalho.strip()
-        tabulado = "\t" in cabecalho
+        tabulado = sem_rotulo and "\t" in cabecalho
         if sem_rotulo:
             cabecalho = next((linha for linha in linhas if linha.strip()), "")
         exemplo = next(linhas, "")
-    if sem_rotulo and tabulado and (not cabecalho or "\t" in cabecalho + exemplo):
-        return "\t"
     # Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
     sinais = "".join(s for s in string.punctuation if s not in '"_./-')
     comuns = ",;\t|:"
@@ -71,9 +73,14 @@ def separador_csv(caminho: str) -> str:
         sinais = sinais.replace(":", "")
     for amostra, opcoes in [(cabecalho, comuns), (cabecalho + exemplo, sinais)]:
         try:
-            return csv.Sniffer().sniff(amostra, delimiters=opcoes).delimiter
+            separador = csv.Sniffer().sniff(amostra, delimiters=opcoes).delimiter
+            if tem_colunas(cabecalho, separador):
+                return separador
         except csv.Error:
             continue
+    # Um cabeçalho sem nomes pode ter o primeiro registro incompleto.
+    if tabulado and (not cabecalho or tem_colunas(exemplo, "\t")):
+        return "\t"
     return ","  # Arquivo de uma coluna.
 
 
@@ -86,7 +93,7 @@ def ler_tabela(caminho: str, separador: str) -> pd.DataFrame:
         if not primeira.strip() and separador not in primeira:
             # Um espaço Unicode pode ser o rótulo de uma coluna única.
             for i, linha in linhas:
-                if len(next(csv.reader([linha], delimiter=separador))) > 1:
+                if tem_colunas(linha, separador):
                     inicio = i
                     break
                 if linha.strip():
