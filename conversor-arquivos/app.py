@@ -1,6 +1,7 @@
 from pathlib import Path
 import csv
 import os
+import re
 import string
 import threading
 import tkinter as tk
@@ -66,12 +67,11 @@ def separador_csv(caminho: str) -> str:
         exemplo = next(linhas, "")
     # Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
     sinais = "".join(s for s in string.punctuation if s not in '"_./-')
-    comuns = ",;\t|:"
-    # Após uma linha em branco, o primeiro valor pode ser um horário como 09:30.
-    if sem_rotulo and cabecalho.lstrip()[:1].isdigit():
-        comuns = ",;\t|"
-        sinais = sinais.replace(":", "")
-    for amostra, opcoes in [(cabecalho, comuns), (cabecalho + exemplo, sinais)]:
+    # Um horário sob um rótulo em branco pertence a uma única coluna.
+    horario = r"(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?"
+    if sem_rotulo and not tabulado and re.fullmatch(horario, cabecalho.strip()):
+        return ","
+    for amostra, opcoes in [(cabecalho, ",;\t|:"), (cabecalho + exemplo, sinais)]:
         try:
             separador = csv.Sniffer().sniff(amostra, delimiters=opcoes).delimiter
             if tem_colunas(cabecalho, separador):
