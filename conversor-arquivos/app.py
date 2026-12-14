@@ -59,15 +59,17 @@ def ler_tabela(caminho: str, separador: str) -> pd.DataFrame:
     # Detecta IDs antes que a inferência numérica descarte os zeros iniciais.
     tipos = {}
     with pd.read_csv(
-        caminho, sep=separador, encoding="utf-8-sig", dtype=str, chunksize=10000
+        caminho, sep=separador, encoding="utf-8-sig", engine="python",
+        dtype=str, chunksize=10000,
     ) as blocos:
         for bloco in blocos:
             for coluna in bloco:
                 if coluna not in tipos and bloco[coluna].str.fullmatch(r"0[0-9]+").any():
                     tipos[coluna] = str
 
+    # O leitor Python preserva NUL e infere os tipos da coluna inteira.
     return pd.read_csv(
-        caminho, sep=separador, encoding="utf-8-sig", dtype=tipos,
+        caminho, sep=separador, encoding="utf-8-sig", engine="python", dtype=tipos,
         keep_default_na=False, na_values=[""],
     )
 
