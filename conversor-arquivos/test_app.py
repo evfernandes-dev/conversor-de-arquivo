@@ -46,6 +46,13 @@ class ConversaoTest(unittest.TestCase):
             origem.write_bytes(b"nome,id\nA\x00B,1\n")
             self.assertEqual(carregar_arquivo(origem).iloc[0, 0], "A\x00B")
 
+    def test_campo_longo_em_tsv(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Path(pasta) / "texto.tsv"
+            texto = "a" * 131073
+            origem.write_text(f"id\ttexto\n001\t{texto}\n", encoding="utf-8")
+            self.assertEqual(carregar_arquivo(origem).iloc[0, 1], texto)
+
     def test_celula_vazia_em_coluna_unica(self):
         with tempfile.TemporaryDirectory() as pasta:
             for formato in ("csv", "tsv"):

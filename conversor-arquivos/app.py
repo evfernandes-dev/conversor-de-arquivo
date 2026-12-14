@@ -8,6 +8,9 @@ from tkinter import filedialog, messagebox, ttk
 
 import pandas as pd
 
+# O leitor CSV do Python limita campos a 128 KiB por padrão.
+csv.field_size_limit(max(csv.field_size_limit(), 2**31 - 1))
+
 
 # ----------------------------------------------------------------------
 # Dados / tema
