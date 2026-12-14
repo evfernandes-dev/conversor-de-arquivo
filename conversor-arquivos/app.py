@@ -55,15 +55,21 @@ def separador_csv(caminho: str) -> str:
     with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
         linhas = (linha for linha in arquivo if linha.strip(" \r\n"))
         cabecalho = next(linhas, "")
-        if not cabecalho.strip():
-            primeira = cabecalho
+        sem_rotulo = not cabecalho.strip()
+        tabulado = "\t" in cabecalho
+        if sem_rotulo:
             cabecalho = next((linha for linha in linhas if linha.strip()), "")
-            if "\t" in primeira and (not cabecalho or "\t" in cabecalho):
-                return "\t"
         exemplo = next(linhas, "")
+    if sem_rotulo and tabulado and (not cabecalho or "\t" in cabecalho + exemplo):
+        return "\t"
     # Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
     sinais = "".join(s for s in string.punctuation if s not in '"_./-')
-    for amostra, opcoes in [(cabecalho, ",;\t|:"), (cabecalho + exemplo, sinais)]:
+    comuns = ",;\t|:"
+    # Após uma linha em branco, o primeiro valor pode ser um horário como 09:30.
+    if sem_rotulo and cabecalho.lstrip()[:1].isdigit():
+        comuns = ",;\t|"
+        sinais = sinais.replace(":", "")
+    for amostra, opcoes in [(cabecalho, comuns), (cabecalho + exemplo, sinais)]:
         try:
             return csv.Sniffer().sniff(amostra, delimiters=opcoes).delimiter
         except csv.Error:

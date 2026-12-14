@@ -44,9 +44,11 @@ class ConversaoTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as pasta:
             for formato in ("csv", "tsv"):
                 origem = Path(pasta) / f"entrada.{formato}"
-                origem.write_text("\u00a0\n001\n002\n", encoding="utf-8")
-                dados = carregar_arquivo(origem)
-                self.assertEqual(dados.to_dict("list"), {"\u00a0": ["001", "002"]})
+                for valores in [["001", "002"], ["09:30", "10:45"]]:
+                    tabela = "\n".join(["\u00a0", *valores])
+                    origem.write_text(tabela, encoding="utf-8")
+                    dados = carregar_arquivo(origem)
+                    self.assertEqual(dados.to_dict("list"), {"\u00a0": valores})
 
     def test_ponto_decimal_nao_separa_colunas(self):
         with tempfile.TemporaryDirectory() as pasta:
