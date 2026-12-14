@@ -81,7 +81,7 @@ def carregar_arquivo(caminho: str) -> pd.DataFrame:
     if extensao == ".csv":
         return ler_tabela(caminho, separador_csv(caminho))
     if extensao == ".json":
-        return pd.read_json(caminho)
+        return pd.read_json(caminho, dtype=False, convert_dates=False)
     if extensao == ".tsv":
         return ler_tabela(caminho, "\t")
 
