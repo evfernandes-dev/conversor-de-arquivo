@@ -1,0 +1,35 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from app import carregar_arquivo, salvar_arquivo
+
+
+class ConversaoTest(unittest.TestCase):
+    def test_ids_e_numeros_via_json(self):
+        formatos = [("csv", ","), ("csv", ";"), ("csv", ":"), ("tsv", "\t")]
+        for extensao, separador in formatos:
+            with self.subTest(separador=separador), tempfile.TemporaryDirectory() as pasta:
+                origem = Path(pasta) / f"entrada.{extensao}"
+                dados = Path(pasta) / "dados.json"
+                saida = Path(pasta) / f"saida.{extensao}"
+                tabela = (
+                    "id,total,preco,nome\n"
+                    "42,0,0.25,NA\n"
+                    "00123,7,,Café\n"
+                    ",-2,1.5,Pão\n"
+                    "00,3,2.75,Chá\n"
+                )
+                origem.write_text("\n" + tabela.replace(",", separador), encoding="utf-8-sig")
+
+                salvar_arquivo(carregar_arquivo(origem), dados)
+                registros = json.loads(dados.read_text(encoding="utf-8"))
+                self.assertEqual([r["id"] for r in registros], ["42", "00123", None, "00"])
+                self.assertEqual([r["total"] for r in registros], [0, 7, -2, 3])
+                self.assertEqual([r["preco"] for r in registros], [0.25, None, 1.5, 2.75])
+
+                salvar_arquivo(carregar_arquivo(dados), saida)
+                resultado = saida.read_text(encoding="utf-8-sig")
+                esperado = tabela.replace(",", "\t") if extensao == "tsv" else tabela
+                self.assertEqual(resultado, esperado)
