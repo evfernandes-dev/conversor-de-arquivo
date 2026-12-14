@@ -45,3 +45,13 @@ class ConversaoTest(unittest.TestCase):
             origem = Path(pasta) / "texto.csv"
             origem.write_bytes(b"nome,id\nA\x00B,1\n")
             self.assertEqual(carregar_arquivo(origem).iloc[0, 0], "A\x00B")
+
+    def test_celula_vazia_em_coluna_unica(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            for formato in ("csv", "tsv"):
+                origem = Path(pasta) / f"ids.{formato}"
+                origem.write_text('\nid\n001\n""\n002\n', encoding="utf-8")
+                dados = carregar_arquivo(origem)
+                self.assertEqual(dados["id"].fillna("").tolist(), ["001", "", "002"])
+                salvar_arquivo(dados, origem)
+                self.assertTrue(carregar_arquivo(origem).equals(dados))

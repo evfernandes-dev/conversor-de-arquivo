@@ -62,22 +62,23 @@ def separador_csv(caminho: str) -> str:
 
 
 def ler_tabela(caminho: str, separador: str) -> pd.DataFrame:
+    # Ignore só as linhas antes do cabeçalho. Uma célula vazia pode ser um registro.
+    with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
+        inicio = next((i for i, linha in enumerate(arquivo) if linha.strip()), 0)
+    opcoes = dict(
+        sep=separador, encoding="utf-8-sig", engine="python",
+        skiprows=inicio, skip_blank_lines=False, keep_default_na=False, na_values=[""],
+    )
     # Detecta IDs antes que a inferência numérica descarte os zeros iniciais.
     tipos = {}
-    with pd.read_csv(
-        caminho, sep=separador, encoding="utf-8-sig", engine="python",
-        dtype=str, chunksize=10000,
-    ) as blocos:
+    with pd.read_csv(caminho, dtype=str, chunksize=10000, **opcoes) as blocos:
         for bloco in blocos:
             for coluna in bloco:
                 if coluna not in tipos and bloco[coluna].str.fullmatch(r"0[0-9]+").any():
                     tipos[coluna] = str
 
     # O leitor Python preserva NUL e infere os tipos da coluna inteira.
-    return pd.read_csv(
-        caminho, sep=separador, encoding="utf-8-sig", engine="python", dtype=tipos,
-        keep_default_na=False, na_values=[""],
-    )
+    return pd.read_csv(caminho, dtype=tipos, **opcoes)
 
 
 def carregar_arquivo(caminho: str) -> pd.DataFrame:
