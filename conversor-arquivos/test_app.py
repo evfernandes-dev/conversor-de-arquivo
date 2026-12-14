@@ -60,6 +60,18 @@ class ConversaoTest(unittest.TestCase):
             origem.write_text(f"id\ttexto\n001\t{texto}\n", encoding="utf-8")
             self.assertEqual(carregar_arquivo(origem).iloc[0, 1], texto)
 
+    def test_excel_nao_corta_texto_nem_sobrescreve_destino(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Path(pasta) / "texto.csv"
+            destino = Path(pasta) / "saida.xlsx"
+            texto = "a" * 32767
+            origem.write_text(f"texto\n{texto}\n", encoding="utf-8")
+            salvar_arquivo(carregar_arquivo(origem), destino)
+            origem.write_text(f"texto\n{texto}b\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                salvar_arquivo(carregar_arquivo(origem), destino)
+            self.assertEqual(carregar_arquivo(destino).iloc[0, 0], texto)
+
     def test_celula_vazia_em_coluna_unica(self):
         with tempfile.TemporaryDirectory() as pasta:
             for formato in ("csv", "tsv"):
