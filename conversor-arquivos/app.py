@@ -1,6 +1,7 @@
 from pathlib import Path
 import csv
 import os
+import string
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -48,11 +49,16 @@ FONT_SMALL = ("Segoe UI", 9)
 
 def separador_csv(caminho: str) -> str:
     with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
-        cabecalho = next((linha for linha in arquivo if linha.strip()), "")
-    try:
-        return csv.Sniffer().sniff(cabecalho, delimiters=",;\t|:").delimiter
-    except csv.Error:
-        return ","  # Arquivo de uma coluna.
+        linhas = (linha for linha in arquivo if linha.strip())
+        cabecalho = next(linhas, "")
+        exemplo = next(linhas, "")
+    sinais = string.punctuation.replace('"', "").replace("_", "")
+    for amostra, opcoes in [(cabecalho, ",;\t|:"), (cabecalho + exemplo, sinais)]:
+        try:
+            return csv.Sniffer().sniff(amostra, delimiters=opcoes).delimiter
+        except csv.Error:
+            continue
+    return ","  # Arquivo de uma coluna.
 
 
 def ler_tabela(caminho: str, separador: str) -> pd.DataFrame:
