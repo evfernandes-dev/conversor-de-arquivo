@@ -44,7 +44,8 @@ class ConversaoTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as pasta:
             for formato in ("csv", "tsv"):
                 origem = Path(pasta) / f"entrada.{formato}"
-                for valores in [["001", "002"], ["09:30", "10:45"]]:
+                datas = ["2025-01-01 09:30:00", "2025-01-02 11:30:00"]
+                for valores in [["001", "002"], ["09:30", "10:45"], datas]:
                     tabela = "\n".join(["\u00a0", *valores])
                     origem.write_text(tabela, encoding="utf-8")
                     dados = carregar_arquivo(origem)

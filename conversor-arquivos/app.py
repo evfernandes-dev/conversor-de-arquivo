@@ -80,10 +80,13 @@ def separador_csv(caminho: str) -> str:
         return "\t"
     # Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
     sinais = "".join(s for s in string.punctuation if s not in '"_./-')
-    # Um horário sob um rótulo em branco pertence a uma única coluna.
-    horario = r"(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?"
-    if sem_rotulo and not tabulado and re.fullmatch(horario, cabecalho.strip()):
-        return ","
+    # Os dois-pontos de um horário ou data com hora fazem parte do valor.
+    if sem_rotulo and not tabulado and ":" in cabecalho:
+        try:
+            pd.Timestamp(cabecalho.strip())
+            return ","
+        except ValueError:
+            pass
     for amostra, opcoes in [(cabecalho, ",;\t|:"), (cabecalho + exemplo, sinais)]:
         try:
             return csv.Sniffer().sniff(amostra, delimiters=opcoes).delimiter
