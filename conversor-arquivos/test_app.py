@@ -127,6 +127,13 @@ class ConversaoTest(unittest.TestCase):
             dados = carregar_arquivo(origem)
             self.assertEqual(dados.to_dict("list"), {"id": ["001"], "nome": ["Ana\tBia"]})
 
+    def test_anos_separados_por_dois_pontos(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Path(pasta) / "anos.csv"
+            origem.write_text("\t\n2024:2025\n001:002\n", encoding="utf-8")
+            dados = carregar_arquivo(origem)
+            self.assertEqual(dados.to_dict("list"), {"2024": ["001"], "2025": ["002"]})
+
     def test_primeiro_registro_vazio(self):
         with tempfile.TemporaryDirectory() as pasta:
             origem = Path(pasta) / "ids.csv"
