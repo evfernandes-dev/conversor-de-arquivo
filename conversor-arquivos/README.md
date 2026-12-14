@@ -1,47 +1,11 @@
-# Conversor de Arquivos
+# File Converter usage
 
-Aplicação desktop minimalista feita em Python para converter arquivos entre Excel, CSV, JSON e TSV. A interface escura utiliza uma estética limpa e sofisticada, inspirada em layouts editoriais modernos.
+Follow the [setup instructions](../README.md#run) from the repository root.
 
-## Formatos suportados
+1. Select a file and check the preview.
+2. Choose XLSX, CSV, JSON or TSV as the output format.
+3. Click **Converter e salvar** and choose the destination.
 
-- Excel (`.xlsx`)
-- CSV (`.csv`)
-- JSON (`.json`)
-- TSV (`.tsv`)
+The app uses pandas for conversion and openpyxl for Excel workbooks.
 
-## Como executar no VS Code
-
-Abra a pasta do projeto no VS Code e execute no terminal:
-
-```powershell
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python app.py
-```
-
-No Linux ou macOS, ative o ambiente com:
-
-```bash
-source .venv/bin/activate
-pip install -r requirements.txt
-python3 app.py
-```
-
-## Como usar
-
-1. Clique em **Selecionar arquivo**.
-2. Escolha o formato de saída.
-3. Clique em **Converter arquivo**.
-4. Escolha onde salvar o resultado.
-
-## Tecnologias
-
-- Python
-- pandas
-- openpyxl
-- tkinter
-
-## Autor
-
-Emanuel Vítor Fernandes Nascimento
+Author: Emanuel Vítor Fernandes Nascimento
