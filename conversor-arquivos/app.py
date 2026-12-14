@@ -55,6 +55,10 @@ def separador_csv(caminho: str) -> str:
     with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
         linhas = (linha for linha in arquivo if linha.strip(" \r\n"))
         cabecalho = next(linhas, "")
+        if "\t" in cabecalho and not cabecalho.strip():
+            cabecalho = next((linha for linha in linhas if linha.strip()), "")
+            if not cabecalho or "\t" in cabecalho:
+                return "\t"
         exemplo = next(linhas, "")
     # Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
     sinais = "".join(s for s in string.punctuation if s not in '"_./-')
@@ -69,7 +73,9 @@ def separador_csv(caminho: str) -> str:
 def ler_tabela(caminho: str, separador: str) -> pd.DataFrame:
     # Ignore só as linhas antes do cabeçalho. Uma célula vazia pode ser um registro.
     with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
-        inicio = next((i for i, linha in enumerate(arquivo) if linha.strip(" \r\n")), 0)
+        inicio = next(
+            (i for i, linha in enumerate(arquivo) if linha.strip() or separador in linha), 0
+        )
     opcoes = dict(
         sep=separador, encoding="utf-8-sig", engine="python",
         skiprows=inicio, skip_blank_lines=False, index_col=False,
