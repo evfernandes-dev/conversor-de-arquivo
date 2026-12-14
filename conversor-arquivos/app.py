@@ -75,6 +75,9 @@ def separador_csv(caminho: str) -> str:
         if sem_rotulo:
             cabecalho = next((linha for linha in linhas if linha.strip()), "")
         exemplo = next(linhas, "")
+    # Com cabeçalho tabulado sem nomes, a vírgula pode ser decimal.
+    if tabulado and (not cabecalho or "\t" in cabecalho):
+        return "\t"
     # Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
     sinais = "".join(s for s in string.punctuation if s not in '"_./-')
     # Um horário sob um rótulo em branco pertence a uma única coluna.
@@ -87,7 +90,7 @@ def separador_csv(caminho: str) -> str:
         except csv.Error:
             continue
     # Um cabeçalho sem nomes pode ter o primeiro registro incompleto.
-    if tabulado and (not cabecalho or "\t" in exemplo):
+    if tabulado and "\t" in exemplo:
         return "\t"
     return ","  # Arquivo de uma coluna.
 
