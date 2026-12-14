@@ -39,3 +39,9 @@ class ConversaoTest(unittest.TestCase):
             origem = Path(pasta) / "entrada.csv"
             origem.write_text("id\n00123\n", encoding="utf-8")
             self.assertEqual(carregar_arquivo(origem).iloc[0, 0], "00123")
+
+    def test_texto_com_byte_nulo(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            origem = Path(pasta) / "texto.csv"
+            origem.write_bytes(b"nome,id\nA\x00B,1\n")
+            self.assertEqual(carregar_arquivo(origem).iloc[0, 0], "A\x00B")
