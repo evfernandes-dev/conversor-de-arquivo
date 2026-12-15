@@ -1,10 +1,17 @@
 from pathlib import Path
+import csv
 import os
+import re
+import string
 import threading
 import tkinter as tk
+import warnings
 from tkinter import filedialog, messagebox, ttk
 
 import pandas as pd
+
+# O leitor CSV do Python limita campos a 128 KiB por padrão.
+csv.field_size_limit(max(csv.field_size_limit(), 2**31 - 1))
 
 
 # ----------------------------------------------------------------------
@@ -45,6 +52,99 @@ FONT_BODY = ("Segoe UI", 10)
 FONT_SMALL = ("Segoe UI", 9)
 
 
+# Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
+SINAIS_CSV = "".join(s for s in string.punctuation if s not in '"_./-')
+
+
+def registros_csv(arquivo):
+    """Preserva as aspas de campo na amostra e ignora as aspas literais."""
+    partes = []
+    dentro = False
+    for linha in arquivo:
+        pos = 0
+        for aspas in re.finditer(r'"+', linha):
+            i = aspas.start()
+            if not dentro:
+                if i and linha[i - 1] not in SINAIS_CSV + "\t":
+                    continue
+                partes.append(linha[pos:i] + '"x"')
+            # Pares representam aspas escapadas ou um campo vazio.
+            if len(aspas[0]) % 2:
+                dentro = not dentro
+            pos = aspas.end()
+        if not dentro:
+            partes.append(linha[pos:])
+            yield "".join(partes)
+            partes.clear()
+
+
+def separador_csv(caminho: str) -> str:
+    with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
+        linhas = (linha for linha in registros_csv(arquivo) if linha.strip(" \r\n"))
+        cabecalho = next(linhas, "")
+        sem_rotulo = not cabecalho.strip()
+        tabulado = sem_rotulo and "\t" in cabecalho
+        if sem_rotulo:
+            cabecalho = next((linha for linha in linhas if linha.strip()), "")
+        exemplo = next(linhas, "")
+    # A vírgula em um rótulo como nome "a,b" pertence ao texto.
+    cabecalho = re.sub(r'(?<= )"[^"]*"(?!\w)', "x", cabecalho)
+    # Com cabeçalho tabulado sem nomes, a vírgula pode ser decimal.
+    if tabulado and (not cabecalho or "\t" in cabecalho):
+        return "\t"
+    # Os dois-pontos de um horário ou data com hora fazem parte do valor.
+    if sem_rotulo and not tabulado and ":" in cabecalho:
+        try:
+            pd.Timestamp(cabecalho.strip())
+            return ","
+        except ValueError:
+            pass
+    for amostra, opcoes in [(cabecalho, ",;\t|:"), (cabecalho + exemplo, SINAIS_CSV)]:
+        try:
+            return csv.Sniffer().sniff(amostra, delimiters=opcoes).delimiter
+        except csv.Error:
+            continue
+    # Um cabeçalho sem nomes pode ter o primeiro registro incompleto.
+    if tabulado and "\t" in exemplo:
+        return "\t"
+    return ","  # Arquivo de uma coluna.
+
+
+def ler_tabela(caminho: str, separador: str) -> pd.DataFrame:
+    # Um separador já define colunas, mesmo sem nomes ou com dados incompletos.
+    with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
+        ignorar = " \r\n" if separador == "\t" else " \t\r\n"
+        registros = enumerate(registros_csv(arquivo))
+        linhas = ((i, linha) for i, linha in registros if linha.strip(ignorar))
+        inicio, primeira = next(linhas, (0, ""))
+        if not primeira.strip() and separador not in primeira:
+            # Um espaço Unicode pode ser o rótulo de uma coluna única.
+            for i, linha in linhas:
+                if separador in linha:
+                    inicio = i
+                    break
+                if linha.strip():
+                    break
+    opcoes = dict(
+        sep=separador, encoding="utf-8-sig", engine="python",
+        skiprows=inicio, skip_blank_lines=False, index_col=False,
+        keep_default_na=False, na_values=[""],
+    )
+    # Sem índice implícito, o pandas pode descartar campos extras com um aviso.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", pd.errors.ParserWarning)
+        tipos = {}
+        with pd.read_csv(caminho, dtype=str, chunksize=10000, **opcoes) as blocos:
+            for bloco in blocos:
+                for coluna in bloco:
+                    if coluna in tipos:
+                        continue
+                    if bloco[coluna].str.fullmatch(r"0[0-9]+").any():
+                        tipos[coluna] = str
+
+        return pd.read_csv(caminho, dtype=tipos, **opcoes)
+
+
 def carregar_arquivo(caminho: str) -> pd.DataFrame:
     """Carrega um arquivo suportado e devolve seus dados."""
     extensao = Path(caminho).suffix.lower()
@@ -52,11 +152,11 @@ def carregar_arquivo(caminho: str) -> pd.DataFrame:
     if extensao == ".xlsx":
         return pd.read_excel(caminho, engine="openpyxl")
     if extensao == ".csv":
-        return pd.read_csv(caminho, sep=None, engine="python", encoding="utf-8-sig")
+        return ler_tabela(caminho, separador_csv(caminho))
     if extensao == ".json":
-        return pd.read_json(caminho)
+        return pd.read_json(caminho, dtype=False, convert_dates=False)
     if extensao == ".tsv":
-        return pd.read_csv(caminho, sep="\t", encoding="utf-8-sig")
+        return ler_tabela(caminho, "\t")
 
     raise ValueError("Formato não suportado. Use XLSX, CSV, JSON ou TSV.")
 
@@ -66,6 +166,10 @@ def salvar_arquivo(dados: pd.DataFrame, caminho: str) -> None:
     extensao = Path(caminho).suffix.lower()
 
     if extensao == ".xlsx":
+        # O openpyxl corta textos longos sem avisar. Valide antes de abrir o destino.
+        for nome, valores in dados.items():
+            if len(str(nome)) > 32767 or any(len(str(v)) > 32767 for v in valores):
+                raise ValueError("O Excel aceita até 32.767 caracteres por célula. Use CSV ou TSV.")
         dados.to_excel(caminho, index=False, engine="openpyxl")
     elif extensao == ".csv":
         dados.to_csv(caminho, index=False, encoding="utf-8-sig")
@@ -644,9 +748,9 @@ class ConversorApp:
                 salvar_arquivo(dados, destino)
                 self.janela.after(0, lambda: self._fim_conversao(True, destino))
             except (ValueError, OSError, UnicodeError, pd.errors.ParserError) as erro:
-                self.janela.after(0, lambda: self._fim_conversao(False, str(erro)))
+                self.janela.after(0, self._fim_conversao, False, str(erro))
             except Exception as erro:  # noqa: BLE001
-                self.janela.after(0, lambda: self._fim_conversao(False, f"Erro inesperado.\n\n{erro}"))
+                self.janela.after(0, self._fim_conversao, False, f"Erro inesperado.\n\n{erro}")
 
         threading.Thread(target=trabalho, daemon=True).start()
 
