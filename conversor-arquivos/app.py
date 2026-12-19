@@ -739,7 +739,7 @@ class ConversorApp:
         self.progresso.start(12)
         self._set_status(f"Convertendo para {info['label']}…", "busy")
 
-        origem, df = self.arquivo, self.df
+        origem = self.arquivo
 
         def trabalho():
             try:
