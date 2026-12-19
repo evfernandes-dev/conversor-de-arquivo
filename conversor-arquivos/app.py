@@ -51,6 +51,8 @@ FONT_STEP = ("Segoe UI", 8, "bold")
 FONT_BODY = ("Segoe UI", 10)
 FONT_SMALL = ("Segoe UI", 9)
 
+ERROS_LEITURA = (ValueError, OSError, UnicodeError, pd.errors.ParserError)
+
 
 # Pontos, hífens e barras podem aparecer tanto em rótulos quanto em valores.
 SINAIS_CSV = "".join(s for s in string.punctuation if s not in '"_./-')
@@ -647,7 +649,7 @@ class ConversorApp:
             self._set_status("Lendo arquivo…", "busy")
             self.janela.update_idletasks()
             df = carregar_arquivo(caminho)
-        except (ValueError, OSError, UnicodeError, pd.errors.ParserError) as erro:
+        except ERROS_LEITURA as erro:
             self._set_status("Não foi possível ler o arquivo", "erro")
             messagebox.showerror("Erro", str(erro))
             return
@@ -747,7 +749,7 @@ class ConversorApp:
                 dados = carregar_arquivo(origem)
                 salvar_arquivo(dados, destino)
                 self.janela.after(0, lambda: self._fim_conversao(True, destino))
-            except (ValueError, OSError, UnicodeError, pd.errors.ParserError) as erro:
+            except ERROS_LEITURA as erro:
                 self.janela.after(0, self._fim_conversao, False, str(erro))
             except Exception as erro:  # noqa: BLE001
                 self.janela.after(0, self._fim_conversao, False, f"Erro inesperado.\n\n{erro}")
